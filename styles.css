@@ -85,3 +85,24 @@ nav a{font-size:12.5px;font-weight:500}
 .panel h3,.table-heading h3{font-size:20px;letter-spacing:-.015em}
 .citation .btn{min-height:0;padding:8px 14px;font-size:12px}
 @media(max-width:540px){.affil{font-size:11.5px}.btn{padding:9px 16px;font-size:13px}}
+
+/* The dark twin of the STRING page: logo beside the name, a first screen with a hand at a harp behind it (hero.js),
+   and sections as full-width bands on alternating grounds. */
+body{overflow-x:clip}
+main{position:relative;z-index:0}
+.brand{display:inline-flex;align-items:center;gap:9px}
+.brand img{height:34px;width:auto;display:block;filter:brightness(1.4) saturate(1.15)}
+.hero{padding:0 0 70px}
+.hero-top{position:relative;isolation:isolate;min-height:calc(100vh - 62px);min-height:calc(100svh - 62px);display:flex;flex-direction:column;justify-content:center;padding:34px 0 56px}
+.hero-top::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:100vw;transform:translateX(-50%);z-index:-2;pointer-events:none;background:radial-gradient(58% 80% at 6% -6%,rgba(239,191,220,.17),transparent 62%),radial-gradient(54% 78% at 96% 0%,rgba(162,230,208,.12),transparent 64%),radial-gradient(40% 50% at 50% 104%,rgba(195,176,232,.10),transparent 70%)}
+#hand{position:absolute;top:0;left:50%;width:100vw;height:100%;transform:translateX(-50%);z-index:-1;display:block;-webkit-mask-image:linear-gradient(180deg,#000 80%,transparent);mask-image:linear-gradient(180deg,#000 80%,transparent)}
+.hero h1{display:flex;align-items:center;justify-content:center;gap:.2em}
+.hero h1 .hlogo{height:1.55em;width:auto;flex:none;display:block;filter:brightness(1.4) saturate(1.15)}
+.hero .buttons{margin-bottom:0}
+.main-video{margin-top:0}
+section{position:relative;border-bottom:0}
+section::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:100vw;transform:translateX(-50%);z-index:-1;pointer-events:none;border-top:1px solid #ffffff12}
+#gallery::before,#dataset::before,#results::before{background:#0a131a}
+#abstract{padding:74px 0;border-bottom:0}
+@media(max-width:800px){.hero-top{min-height:calc(100svh - 92px);padding:26px 0 44px}#abstract{padding:52px 0}.hero{padding-bottom:48px}}
+
