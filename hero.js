@@ -1,5 +1,6 @@
 /* hero background: a dexterous robot hand at a harp ("every note begins at the fingertip").
-   Strings run down the whole hero; the hand follows the pointer and plays on its own when nobody is pointing.
+   The strings are a band along the bottom of the first screen, under a rail with their pegs, so the title above
+   stays clear; the hand follows the pointer and plays on its own when nobody is pointing.
    Force: a fingertip that crosses a string plucks it (a pulse where they touch, the pad lights up, the string rings).
    Action: the hand's own joints, curling in turn; pressing closes the hand.
    Track: every fingertip leaves its path behind it.
@@ -8,7 +9,7 @@
   var top = document.querySelector('.hero-top'), cv = document.getElementById('hand');
   if (!top || !cv || !cv.getContext) return;
   var ctx = cv.getContext('2d'), reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var W = 1, H = 1, dpr = 1, sc = 1, clock = 0, K = 30, S = [], rings = [];
+  var W = 1, H = 1, dpr = 1, sc = 1, clock = 0, K = 18, S = [], rings = [], Y0 = 0, HB = 1;
   var PINK = [239, 191, 220], LILAC = [195, 176, 232], MINT = [162, 230, 208], BG = '#08111a';
   function mix3(t) { var a = t < .5 ? PINK : LILAC, b = t < .5 ? LILAC : MINT, f = t < .5 ? t * 2 : t * 2 - 2 + 1; f = Math.max(0, Math.min(1, f)); return [Math.round(a[0] + (b[0] - a[0]) * f), Math.round(a[1] + (b[1] - a[1]) * f), Math.round(a[2] + (b[2] - a[2]) * f)]; }
   function rgba(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a.toFixed(3) + ')'; }
@@ -16,14 +17,15 @@
   function fit() {
     var r = cv.getBoundingClientRect(); W = Math.max(320, r.width); H = Math.max(240, r.height); dpr = Math.min(window.devicePixelRatio || 1, 2);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); sc = Math.max(.82, Math.min(1.45, Math.min(W, H) / 620));
-    var n = Math.max(7, Math.round(W / (W < 700 ? 38 : 54))); S = [];
-    for (var i = 0; i < n; i++) S.push({ x: (i + .5) * W / n, d: new Float32Array(K + 1), v: new Float32Array(K + 1), g: 0, c: 150 + 60 * (i / (n - 1)), col: mix3(i / (n - 1)) });
-    if (!hand.init) { hand.x = W * .22; hand.y = H * .62; hand.init = true; }
+    HB = Math.max(180, Math.min(320, H * .36)); Y0 = H - HB;
+    var n = Math.max(9, Math.round(W / (W < 700 ? 24 : 30))); S = [];
+    for (var i = 0; i < n; i++) S.push({ x: (i + .5) * W / n, d: new Float32Array(K + 1), v: new Float32Array(K + 1), g: 0, c: 120 + 40 * (i / (n - 1)), col: mix3(i / (n - 1)) });
+    if (!hand.init) { hand.x = W * .22; hand.y = Y0 + HB * .8; hand.init = true; }
   }
 
   /* ---------- strings ---------- */
   function pluck(s, y, vx, col) {
-    var ky = y / H * K, A = Math.max(-460, Math.min(460, vx * .5)); if (Math.abs(A) < 60) A = A < 0 ? -60 : 60;
+    var ky = (y - Y0) / HB * K, A = Math.max(-460, Math.min(460, vx * .5)); if (Math.abs(A) < 60) A = A < 0 ? -60 : 60;
     for (var k = Math.max(1, Math.ceil(ky - 4)); k <= Math.min(K - 1, Math.floor(ky + 4)); k++) s.v[k] += A * (1 - Math.abs(k - ky) / 4.5);
     s.g = Math.min(1, s.g + .85); if (rings.length < 40) rings.push({ x: s.x, y: y, t: 0, col: col });
   }
@@ -59,7 +61,7 @@
   function move(dt) {
     var live = ptr.in && (performance.now() - ptr.t) < 5000, tx, ty, i;
     if (live) { tx = ptr.x + 14 * sc; ty = ptr.y + 84 * sc; }
-    else { tx = W * (.5 + .41 * Math.sin(clock * .31)); ty = H * (.6 + .2 * Math.sin(clock * .43 + 1.3)); }
+    else { tx = W * (.5 + .42 * Math.sin(clock * .29)); ty = Y0 + HB * .3 + (92 + 12 * Math.sin(clock * .7 + 1.3)) * sc; }
     var k = live ? 70 : 9, cd = live ? 15 : 5.5;
     hand.vx += ((tx - hand.x) * k - hand.vx * cd) * dt; hand.vy += ((ty - hand.y) * k - hand.vy * cd) * dt; hand.x += hand.vx * dt; hand.y += hand.vy * dt;
     var tp = -.22 - Math.max(-.42, Math.min(.42, hand.vx * .0011)) + .07 * Math.sin(clock * .8);
@@ -72,7 +74,7 @@
       for (var j = 0; j < 3; j++) { th += c * fl[j] * fs; x += dx * f.L[j] * Math.cos(th); y += dy * f.L[j] * Math.cos(th); toS(x, y, f.J[j + 1]); }
       var tip = f.J[3];
       if (f.px !== null && dt > 0) {
-        for (var n = 0; n < S.length; n++) { var s = S[n]; if ((f.px - s.x) * (tip[0] - s.x) < 0 && tip[1] > 0 && tip[1] < H) { pluck(s, tip[1], (tip[0] - f.px) / dt, f.col); f.f = 1; hand.pulse = Math.min(1, hand.pulse + .5); } }
+        for (var n = 0; n < S.length; n++) { var s = S[n]; if ((f.px - s.x) * (tip[0] - s.x) < 0 && tip[1] > Y0 + 2 && tip[1] < H) { pluck(s, tip[1], (tip[0] - f.px) / dt, f.col); f.f = 1; hand.pulse = Math.min(1, hand.pulse + .5); } }
       }
       f.px = tip[0]; f.tr.push(tip[0], tip[1]); if (f.tr.length > 76) f.tr.splice(0, 2);
     }
@@ -87,10 +89,13 @@
     ctx.globalCompositeOperation = 'lighter';
     for (i = 0; i < S.length; i++) {                 /* strings */
       s = S[i]; var amp = 0; for (k = 1; k < K; k += 3) amp = Math.max(amp, Math.abs(s.d[k])); var g = Math.min(1, s.g + amp / 26);
-      ctx.beginPath(); ctx.moveTo(s.x, -2); for (k = 1; k <= K; k++) ctx.lineTo(s.x + s.d[k], k / K * H + (k === K ? 2 : 0));
+      ctx.beginPath(); ctx.moveTo(s.x, Y0); for (k = 1; k <= K; k++) ctx.lineTo(s.x + s.d[k], Y0 + k / K * HB + (k === K ? 2 : 0));
       if (g > .04) { ctx.strokeStyle = rgba(s.col, .1 * g); ctx.lineWidth = 7; ctx.stroke(); }
       ctx.strokeStyle = rgba(s.col, .15 + .65 * g); ctx.lineWidth = 1 + .9 * g; ctx.stroke();
     }
+    var rg = ctx.createLinearGradient(0, 0, W, 0); rg.addColorStop(0, rgba(PINK, 0)); rg.addColorStop(.12, rgba(PINK, .55)); rg.addColorStop(.5, rgba(LILAC, .6)); rg.addColorStop(.88, rgba(MINT, .55)); rg.addColorStop(1, rgba(MINT, 0));
+    ctx.strokeStyle = rg; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(0, Y0); ctx.lineTo(W, Y0); ctx.stroke();      /* the rail and its pegs */
+    for (i = 0; i < S.length; i++) { s = S[i]; ctx.fillStyle = rgba(s.col, .5 + .5 * Math.min(1, s.g)); ctx.beginPath(); ctx.arc(s.x, Y0, 2.1, 0, 6.2832); ctx.fill(); }
     for (i = 0; i < rings.length; i++) {             /* force: a pulse where a fingertip met a string */
       var r = rings[i], q = r.t / .8;
       ctx.strokeStyle = rgba(r.col, .7 * (1 - q) * (1 - q)); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(r.x, r.y, (5 + 62 * Math.sqrt(q)) * sc, 0, 6.2832); ctx.stroke();
@@ -139,6 +144,7 @@
   var rt = 0; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(fit, 140); });
   if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { seen = es[0].isIntersecting; go(); }).observe(top);
   document.addEventListener('visibilitychange', go);
-  if (reduce) { for (var w = 0; w < 240; w++) { clock += 1 / 60; move(1 / 60); strings(1 / 60); } draw(); } else go();
+  for (var w = 0, n0 = reduce ? 240 : 40; w < n0; w++) { clock += 1 / 60; move(1 / 60); strings(1 / 60); }      /* never an empty first frame */
+  draw(); if (!reduce) go();
   window.__hand = { bench: function (n) { var t = performance.now(); for (var i = 0; i < n; i++) { clock += 1 / 60; move(1 / 60); strings(1 / 60); draw(); } return (performance.now() - t) / n; }, state: function () { return { W: W, H: H, strings: S.length, rings: rings.length, x: hand.x, y: hand.y }; } };
 })();
