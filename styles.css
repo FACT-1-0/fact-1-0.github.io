@@ -69,40 +69,100 @@
 
 .authors a{border-bottom:1px solid rgba(209,213,221,.4);white-space:nowrap}.authors a:hover{color:#fff;border-bottom-color:#fff}
 
-/* Type after the STRING page (excitedbutter.github.io/STRING): the same sans stack and the same sizes; this page is
-   the dark one of the pair. These rules come last so they also hold inside the narrow-screen blocks above. */
-body{font-size:15px}
+/* ===== The dark twin of the STRING page (excitedbutter.github.io/STRING) =====
+   Type: STRING's own sans stack and its sizes as they render (STRING's values times its .92 page zoom).
+   Title block: the same parts in the same order and spacing: logo + name, title, authors, affiliations, logos,
+   contribution note, buttons. Ground: one continuous dark field lit by soft colour; no rules or bands between parts.
+   These rules come last so they also hold inside the narrow-screen blocks above. */
+html{background:#060c10}
+body{background:transparent;font-size:14.7px;line-height:1.55;overflow-x:clip}
+body::before{content:"";position:fixed;inset:-6%;z-index:-1;pointer-events:none;background:
+  radial-gradient(56% 46% at 8% 4%,rgba(246,168,212,.15),transparent 62%),
+  radial-gradient(52% 44% at 95% 10%,rgba(150,232,214,.11),transparent 64%),
+  radial-gradient(66% 50% at 50% 104%,rgba(195,176,232,.14),transparent 70%);animation:aurora 24s ease-in-out infinite alternate}
+@keyframes aurora{to{transform:translate3d(2.5%,-2%,0) scale(1.07)}}
+main{position:relative;z-index:0}
 h1,h2,h3{font-weight:700}
 h2{letter-spacing:-.03em;line-height:1.15}
-.brand{font-size:17px;font-weight:700;letter-spacing:.04em}
-nav a{font-size:12.5px;font-weight:500}
-.hero h1{font-size:clamp(48px,6.5vw,74px);font-weight:700;letter-spacing:-.03em;line-height:1.05;margin:0 0 14px}
-.hero .subtitle{font-size:clamp(18px,2.16vw,29px);font-weight:600;letter-spacing:-.012em;line-height:1.22;max-width:none;margin:0 auto 20px;text-wrap:balance}
-.affil{font-size:14px;line-height:1.7}
-.btn{min-height:40px;padding:9px 20px;font-size:13.5px}
-.section-heading h2,#abstract h2,.gallerybar h2,#citation>h2{font-size:clamp(30px,3.4vw,40px)}
-.lead,.section-heading>p:last-child{font-size:15px;line-height:1.7}
-.panel h3,.table-heading h3{font-size:20px;letter-spacing:-.015em}
-.citation .btn{min-height:0;padding:8px 14px;font-size:12px}
-@media(max-width:540px){.affil{font-size:11.5px}.btn{padding:9px 16px;font-size:13px}}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
-/* The dark twin of the STRING page: logo beside the name, a first screen with a hand at a harp behind it (hero.js),
-   and sections as full-width bands on alternating grounds. */
-body{overflow-x:clip}
-main{position:relative;z-index:0}
-.brand{display:inline-flex;align-items:center;gap:9px}
-.brand img{height:34px;width:auto;display:block;filter:brightness(1.4) saturate(1.15)}
-.hero{padding:0 0 70px}
-.hero-top{position:relative;isolation:isolate;min-height:calc(100vh - 62px);min-height:calc(100svh - 62px);display:flex;flex-direction:column;justify-content:center;padding:34px 0 clamp(200px,37vh,330px)}
-.hero-top::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:100vw;transform:translateX(-50%);z-index:-2;pointer-events:none;background:radial-gradient(58% 80% at 6% -6%,rgba(239,191,220,.17),transparent 62%),radial-gradient(54% 78% at 96% 0%,rgba(162,230,208,.12),transparent 64%),radial-gradient(40% 50% at 50% 104%,rgba(195,176,232,.10),transparent 70%)}
-#hand{position:absolute;top:0;left:50%;width:100vw;height:100%;transform:translateX(-50%);z-index:-1;display:block;-webkit-mask-image:linear-gradient(180deg,#000 86%,transparent);mask-image:linear-gradient(180deg,#000 86%,transparent)}
-.hero h1{display:flex;align-items:center;justify-content:center;gap:.2em}
-.hero h1 .hlogo{height:1.55em;width:auto;flex:none;display:block;filter:brightness(1.4) saturate(1.15)}
-.hero .buttons{margin-bottom:0}
+/* bar */
+header{background:rgba(6,12,16,.62);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);border-bottom:0}
+.nav{padding:10px 0}
+.brand{display:inline-flex;align-items:center;gap:8px;font-size:15.6px;font-weight:700;letter-spacing:.04em}
+.brand img{height:26px;width:auto;display:block}
+nav a{font-size:12.4px;font-weight:500}
+
+/* title block */
+.hero{padding:0 0 60px;text-align:center}
+.hero::before{display:none}
+.hero-top{position:relative;isolation:isolate;min-height:calc(100vh - 50px);min-height:calc(100svh - 50px);display:grid;align-items:center;padding:36px 0 76px}
+.hero-top::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:100vw;transform:translateX(-50%);z-index:-2;pointer-events:none;background:radial-gradient(38% 44% at 50% 44%,rgba(195,176,232,.13),transparent 70%)}
+#hand{position:absolute;top:-50px;left:50%;width:100vw;height:calc(100% + 170px);transform:translateX(-50%);z-index:-1;display:block;pointer-events:none;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 13%,#000 70%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 13%,#000 70%,transparent 100%)}
+.hero-in{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:11px;min-width:0}
+.hero h1{display:grid;justify-items:center;gap:9px;margin:0;font-size:inherit;line-height:inherit;letter-spacing:0;font-weight:inherit}
+.hero h1 .nm{display:flex;align-items:center;gap:.16em;font-weight:700;font-size:clamp(44px,6.44vw,73.6px);line-height:.9;letter-spacing:-.03em}
+.hero h1 .hlogo{height:.98em;width:auto;flex:none;display:block;filter:drop-shadow(0 6px 18px rgba(195,176,232,.35))}
+.hero .gradient{background:linear-gradient(100deg,#fff 0%,#fbe4ef 18%,#f2b6d8 44%,#c3b0e8 68%,#a2e6d0 96%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 8px 22px rgba(233,180,213,.22));animation:sheen 9s ease-in-out infinite alternate;padding:.06em .02em .1em}
+@keyframes sheen{from{background-position:0 0}to{background-position:100% 0}}
+.hero h1 .tl{font-weight:600;font-size:clamp(17.7px,2.16vw,28.7px);line-height:1.22;letter-spacing:-.012em;text-wrap:balance;text-shadow:0 1px 16px rgba(6,12,16,.9)}
+@media(min-width:900px){.hero h1 .tl{white-space:nowrap}}
+@media(max-width:899px){.tlbr{display:none}}
+.alist{margin:4px 0 0;max-width:57rem;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 20px;font-size:clamp(14.7px,1.38vw,16.9px);line-height:1.45;color:var(--ink);text-shadow:0 1px 12px rgba(6,12,16,.95)}
+.alist span{white-space:nowrap}
+.alist a{border-bottom:1px solid rgba(244,244,246,.26);transition:color .15s,border-color .15s}
+.alist a:hover{color:var(--pink);border-bottom-color:var(--pink)}
+.alist sup,.aff sup,.contrib sup{font-size:.62em;margin-left:1px;line-height:0}
+.aff{margin:0;max-width:57rem;display:flex;flex-wrap:wrap;justify-content:center;gap:2px 18px;font-size:13.8px;color:var(--muted);text-shadow:0 1px 12px rgba(6,12,16,.95)}
+.aff sup,.contrib sup{margin:0 2px 0 0}
+.logos{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px 28px;margin:4px 0 0;padding:0;max-width:60rem}
+.logos img{height:26px;width:auto;display:block}
+.logos .lg-umich{height:30px}.logos .lg-stanford{height:34px}.logos .lg-ms{height:25px}
+.contrib{margin:0;display:flex;gap:18px;font-size:12.4px;color:var(--muted);text-shadow:0 1px 12px rgba(6,12,16,.95)}
+.links{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin-top:4px}
+.btn{min-height:0;padding:9px 18px;font-size:12.9px;font-weight:500;line-height:1;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:transform .18s,box-shadow .18s,border-color .18s,background .18s}
+.btn.primary{background:linear-gradient(115deg,#fdeaf3,#efbcdb 55%,#cbb8ee);color:#17131a;border-color:transparent}
+.btn:hover:not([aria-disabled]){transform:translateY(-2px);background:rgba(255,255,255,.12);border-color:var(--pink);color:#fff;box-shadow:0 10px 28px -12px rgba(246,168,212,.7)}
+.btn.primary:hover:not([aria-disabled]){background:linear-gradient(115deg,#fff,#f6cde6 55%,#d8c8f4);color:#17131a}
+.btn[aria-disabled]{background:transparent;border-color:rgba(255,255,255,.12);color:#8792a0}
+
+/* films and cards: glass on the same ground, lit edges instead of boxes */
 .main-video{margin-top:0}
-section{position:relative;border-bottom:0}
-section::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:100vw;transform:translateX(-50%);z-index:-1;pointer-events:none;border-top:1px solid #ffffff12}
-#gallery::before,#dataset::before,#results::before{background:#0a131a}
-#abstract{padding:74px 0;border-bottom:0}
-@media(max-width:800px){.hero-top{min-height:calc(100svh - 92px);padding:26px 0 clamp(190px,36vh,320px)}#abstract{padding:52px 0}.hero{padding-bottom:48px}}
+.main-video video,.main-video iframe{border:1px solid transparent;border-radius:16px;background:linear-gradient(#060c10,#060c10) padding-box,linear-gradient(120deg,rgba(246,168,212,.75),rgba(195,176,232,.45) 45%,rgba(150,232,214,.65)) border-box;box-shadow:0 34px 90px -34px rgba(195,176,232,.5),0 18px 50px rgba(0,0,0,.5)}
+.vidcard{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.09);transition:transform .25s,border-color .25s,box-shadow .25s}
+.vidcard:hover{transform:translateY(-4px);border-color:rgba(246,168,212,.5);box-shadow:0 18px 44px -18px rgba(246,168,212,.5)}
+.arrow{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.16)}
+.expand{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16)}
+.method-explorer,.citation{background:rgba(255,255,255,.035);border-color:rgba(255,255,255,.09);box-shadow:0 30px 80px -40px rgba(195,176,232,.35)}
+.result-chart img,.result-chart video{border-color:rgba(255,255,255,.09);box-shadow:0 30px 80px -40px rgba(246,168,212,.3)}
+.metrics{gap:12px;margin:30px 0 4px}
+.metrics .metric,.metrics .metric:last-child,.metrics .metric:nth-child(even){border:1px solid rgba(255,255,255,.085);border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.015));padding:16px 10px 15px;transition:transform .25s,border-color .25s}
+.metrics .metric:hover{transform:translateY(-3px);border-color:rgba(195,176,232,.5)}
+.metric b{font-weight:700;line-height:1.3;background:linear-gradient(115deg,#fbe4ef 8%,#edb9d9 52%,#c3b0e8 93%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;font-variant-numeric:tabular-nums}
 
+/* sections: no rule and no band, a soft light on alternating sides */
+section{position:relative;border-bottom:0;padding:70px 0}
+#abstract{padding:70px 0;border-bottom:0}
+section::before{content:"";position:absolute;top:-14%;bottom:-14%;left:50%;width:100vw;transform:translateX(-50%);z-index:-1;pointer-events:none}
+#gallery::before{background:radial-gradient(44% 40% at 10% 42%,rgba(246,168,212,.085),transparent 70%)}
+#dataset::before{background:radial-gradient(44% 38% at 92% 34%,rgba(150,232,214,.07),transparent 70%)}
+#method::before{background:radial-gradient(48% 38% at 8% 52%,rgba(195,176,232,.09),transparent 70%)}
+#results::before{background:radial-gradient(44% 36% at 90% 28%,rgba(246,168,212,.07),transparent 70%)}
+
+/* the rest of the type, on STRING's scale */
+.section-heading h2,#abstract h2,.gallerybar h2,#citation>h2{font-size:clamp(29.4px,3.4vw,40.5px);line-height:1.15;letter-spacing:-.03em}
+main .sub,main .lead,main .section-heading>p:last-child,main .section-heading>p.sub:last-child,main .gallerybar .lead,main #citation>.lead,main #dataset>.lead{font-size:14.7px;line-height:1.7}
+main #abstract .abstract-text{max-width:874px;font-size:14.7px;line-height:1.9}
+.main-video figcaption,.method-detail figcaption,.result-chart figcaption{font-size:12.9px;letter-spacing:0}
+.metric span{font-size:12.9px}
+.vidinfo strong{font-size:12.9px}
+.expand{font-size:12.4px}
+.method-tabs button{font-size:12.9px}
+.panel h3,.table-heading h3{font-size:20.2px;letter-spacing:-.015em}
+.citation pre{font-size:12px;line-height:1.8}
+.citation .btn{padding:7.5px 13px;font-size:11.5px}
+.foot{font-size:12.4px}
+
+@media(max-width:800px){.hero-top{min-height:calc(100svh - 84px);padding:28px 0 84px}#hand{top:-84px;height:calc(100% + 204px)}section,#abstract{padding:52px 0}.hero{padding-bottom:44px}.nav{padding:10px 0;gap:8px}}
+@media(max-width:540px){.logos{gap:10px 20px;padding:0}.logos .lg-umich{height:24px}.logos .lg-stanford{height:28px}.logos .lg-ms{height:20px}.metrics .metric:last-child{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){body::before,.hero .gradient{animation:none}}
