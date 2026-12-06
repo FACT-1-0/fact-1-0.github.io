@@ -213,3 +213,64 @@ nav a{font-size:15px}
 }
 @media(min-width:1700px){.logos .lg-umich{height:41px}.logos .lg-stanford{height:46.5px}.logos .lg-ms{height:34.5px}.btn{font-size:16.7px;padding:12.4px 24.8px}.brand{font-size:20.5px}.brand img{height:33.5px}nav a{font-size:16.2px}}
 @media(max-width:540px){.citation pre{font-size:11px}.foot{font-size:11.5px}}
+
+/* v19 (2026-12-06, user: the task clips were small and the sliding strip ugly; "整体放大", a click brings one clip forward
+   and the others go soft): all ten tasks in one wide mosaic, each with its FACT score from the evaluation chart */
+.tasks{--gap:20px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--gap);width:min(1560px,92vw);position:relative;left:50%;transform:translateX(-50%);padding:34px 0 6px}
+.tasks .vidcard{grid-column:span 2;position:relative;flex:none;display:flex;flex-direction:column;border:1px solid transparent;border-radius:20px;overflow:hidden;
+  background:linear-gradient(#0c151b,#0c151b) padding-box,linear-gradient(160deg,rgba(255,255,255,.17),rgba(255,255,255,.05) 55%,rgba(255,255,255,.1)) border-box;
+  box-shadow:0 24px 60px -36px rgba(0,0,0,.9);
+  transition:transform .5s cubic-bezier(.2,.75,.2,1),filter .45s ease,opacity .45s ease,box-shadow .45s ease,background .45s ease}
+.tasks .vidcard:nth-child(5n+1),.tasks .vidcard:nth-child(5n+2){grid-column:span 3}
+.tasks .vidcard:hover{transform:none;box-shadow:0 26px 64px -34px rgba(246,168,212,.55);
+  background:linear-gradient(#0c151b,#0c151b) padding-box,linear-gradient(160deg,rgba(246,168,212,.6),rgba(195,176,232,.28) 55%,rgba(150,232,214,.45)) border-box}
+.vidplay{display:block;width:100%;padding:0;border:0;background:#000;cursor:zoom-in;line-height:0;border-radius:0}
+.vidplay:focus-visible{outline-offset:-3px}
+.tasks .vidcard video{aspect-ratio:568/320;transition:transform .9s cubic-bezier(.2,.75,.2,1)}
+.tasks .vidcard:hover video{transform:scale(1.025)}
+.tasks .expand{position:absolute;top:12px;right:12px;width:38px;height:38px;padding:0;border-radius:50%;display:grid;place-items:center;font-size:17px;line-height:1;
+  background:rgba(6,12,16,.62);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity .25s,border-color .25s,color .25s}
+.tasks .vidcard:hover .expand,.tasks .vidcard:focus-within .expand,.tasks .vidcard.is-front .expand{opacity:1;pointer-events:auto}
+.tasks .expand:hover{border-color:var(--pink);color:var(--pink)}
+/* the score as a line under the clip: FACT fills it, a blue notch marks T-Rex */
+.vidmeter{position:relative;display:block;height:3px;background:rgba(255,255,255,.07)}
+.vidmeter::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--p);background:linear-gradient(90deg,#c3b0e8,#f6a8d4);transform:scaleX(0);transform-origin:0 50%;transition:transform 1.1s cubic-bezier(.2,.75,.2,1) .15s}
+.vidmeter::after{content:"";position:absolute;left:var(--q);top:-3px;width:2px;height:9px;border-radius:1px;background:#7fbdf0;opacity:0;transition:opacity .5s .9s}
+.vidcard.in .vidmeter::before{transform:none}
+.vidcard.in .vidmeter::after{opacity:1}
+.tasks .vidinfo{flex:1;align-items:center;gap:16px;padding:15px 20px 16px}
+.tasks .vidinfo strong{display:flex;align-items:baseline;gap:10px;font-size:16.4px;font-weight:500;line-height:1.35;letter-spacing:-.01em;color:#fff}
+.tasks .vidinfo strong span{font-size:14.4px;font-weight:400;color:#7f8d99;font-variant-numeric:tabular-nums}
+.vidstat{margin:0;display:flex;flex-direction:column;align-items:flex-end;gap:1px;text-align:right;white-space:nowrap}
+.vidstat b{font-size:30px;font-weight:700;line-height:1.1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;background:linear-gradient(115deg,#fbe4ef 8%,#edb9d9 52%,#c3b0e8 93%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.vidstat b i{font-style:normal;font-size:.56em;font-weight:600;letter-spacing:0;margin-left:2px}
+.vidstat span{font-size:14.4px;line-height:1.35;color:var(--muted)}
+.vidstat em{font-style:normal;color:#8cc4f2}
+.vidstat em::before{content:"·";margin:0 .45em;color:#5d6b77}
+.tasks .vidcard:nth-child(5n+1) .vidstat b,.tasks .vidcard:nth-child(5n+2) .vidstat b{font-size:38px}
+.tasks .vidcard:nth-child(5n+1) .vidinfo,.tasks .vidcard:nth-child(5n+2) .vidinfo{padding:18px 24px 19px}
+.tasks .vidcard:nth-child(5n+1) .vidinfo strong,.tasks .vidcard:nth-child(5n+2) .vidinfo strong{font-size:18.4px}
+/* one clip forward: it grows a little and lights up, the rest blur and dim behind it */
+.tasks.has-front .vidcard:not(.is-front){filter:blur(6px) saturate(.6) brightness(.85);opacity:.5;transform:scale(.985)}
+.tasks.has-front .vidcard:not(.is-front):hover{filter:blur(2.5px) saturate(.8) brightness(.95);opacity:.8}
+.tasks .vidcard.is-front{z-index:3;transform:scale(1.1);
+  background:linear-gradient(#0c151b,#0c151b) padding-box,linear-gradient(120deg,rgba(246,168,212,.9),rgba(195,176,232,.6) 45%,rgba(150,232,214,.8)) border-box;
+  box-shadow:0 40px 110px -30px rgba(195,176,232,.6),0 24px 70px rgba(0,0,0,.65)}
+.tasks .vidcard.is-front:nth-child(5n+1),.tasks .vidcard.is-front:nth-child(5n+2){transform:scale(1.06)}
+.tasks .vidcard.is-front video,.tasks .vidcard.is-front:hover video{transform:none}
+.tasks .vidcard.is-front .vidplay{cursor:zoom-out}
+@media(max-width:1100px){.tasks{--gap:16px}.vidstat b{font-size:26px}.tasks .vidcard:nth-child(5n+1) .vidstat b,.tasks .vidcard:nth-child(5n+2) .vidstat b{font-size:32px}.tasks .vidinfo{padding:13px 16px 14px;gap:12px}}
+@media(max-width:899px){.tasks{grid-template-columns:repeat(2,minmax(0,1fr))}.tasks .vidcard,.tasks .vidcard:nth-child(5n+1),.tasks .vidcard:nth-child(5n+2){grid-column:auto}
+  .tasks .vidcard:nth-child(n) .vidstat b{font-size:26px}.tasks .vidcard:nth-child(n) .vidinfo{padding:13px 16px 14px}.tasks .vidcard:nth-child(n) .vidinfo strong{font-size:16.4px}
+  .tasks .vidinfo{flex-direction:column;align-items:flex-start;gap:8px}.vidstat{flex-direction:row;align-items:baseline;gap:10px;text-align:left;white-space:normal}
+  .tasks .vidcard.is-front:nth-child(n){transform:scale(1.04)}}
+/* phones: ten stacked clips would be four screens long, so here they sit side by side and swipe with the thumb, one at a time;
+   nothing depends on blur or on growing past the screen edge */
+@media(max-width:600px){.tasks{display:flex;gap:12px;width:100vw;left:auto;transform:none;margin-left:calc(50% - 50vw);padding:24px 6vw 16px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:6vw;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .tasks::-webkit-scrollbar{display:none}.tasks .vidcard:nth-child(n){flex:0 0 84vw;scroll-snap-align:center;border-radius:16px}
+  .tasks.has-front .vidcard:not(.is-front),.tasks.has-front .vidcard:not(.is-front):hover{filter:none;opacity:.38;transform:none}
+  .tasks .vidcard.is-front:nth-child(n){transform:none}.tasks .vidcard:hover video{transform:none}
+  .tasks .expand{opacity:1;pointer-events:auto;width:34px;height:34px;font-size:15px;top:10px;right:10px}}
+@media(hover:none){.tasks .vidcard:hover video{transform:none}}
+@media(prefers-reduced-motion:reduce){.tasks .vidcard,.tasks .vidcard video,.vidmeter::before,.vidmeter::after,.tasks .expand{transition:none}
+  .tasks .vidcard.is-front:nth-child(n),.tasks.has-front .vidcard:not(.is-front){transform:none}.tasks .vidcard:hover video{transform:none}}
