@@ -300,3 +300,20 @@ nav a{font-size:15px}
   .tasks .vidcard:nth-child(n).is-hover,.tasks .vidcard:nth-child(n).is-front{transform:none}}
 @media(prefers-reduced-motion:reduce){.tasks .vidcard:nth-child(n),.tasks .vidcard:nth-child(n).soft,.tasks .vidcard:nth-child(n).is-hover,.tasks .vidcard:nth-child(n).is-front,.tasks.has-hover .vidcard:nth-child(n):not(.is-hover),.tasks.has-front .vidcard:nth-child(n):not(.is-front){transform:none;transition:none}}
 
+
+/* v21 (2026-12-06, user: the clips' "AUTONOMOUS" and speed tag was blurred and unreadable, and the two clips of a row filled
+   the whole screen): the clips are re-cut from the 960x544 film (they were 568x320); the film's top-right tag is set again as
+   page text over the same corner, so it is sharp at any size; the grid is narrower. The enlarge button moves to the clip's
+   bottom-right corner so it does not sit on the tag */
+@media(min-width:900px){.tasks{width:min(1320px,84vw)}}
+.tasks .vidcard{container-type:inline-size}
+.tasks .vidcard video{aspect-ratio:960/544}
+.tasks .vidcard:hover video{transform:none}
+.vidplay{position:relative}
+.vidtag{position:absolute;top:1%;right:.6%;box-sizing:border-box;min-width:16.8%;min-height:8.2%;display:flex;align-items:center;justify-content:center;gap:.6em;padding:.5em 1em;
+  border:1px solid rgba(255,255,255,.14);border-radius:8px;background:#070c11;color:#c9d3dd;font-size:12px;font-size:clamp(10.5px,2.15cqw,14px);font-weight:500;line-height:1;
+  letter-spacing:.11em;text-transform:uppercase;white-space:nowrap;pointer-events:none}
+.vidtag i{font-style:normal;color:#5e6b77;letter-spacing:0}
+.vidtag b{font-weight:600;color:#fff;letter-spacing:.02em;text-transform:none;font-variant-numeric:tabular-nums}
+.tasks .expand{top:auto;top:calc(56.667cqw - 50px);right:12px}
+@media(max-width:600px){.tasks .expand{top:calc(56.667cqw - 44px);right:10px}}
