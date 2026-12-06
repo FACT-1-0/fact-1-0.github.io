@@ -21,7 +21,7 @@ const P = {
   rest: [.30, .52, .30], pull: [.50, .80, .45], spread: .075, thumb: [.55, .10, .25, .28],
   rt: 0.0075, umax: 0.0135,
   glide: 0.05, T: 3.4,
-  exposure: 0.68, bloom: 0.5, freeze: -1,
+  exposure: 0.64, bloom: 0.5, freeze: -1,
 };
 
 /* ───────── small matrix kit (column-major) ───────── */
@@ -81,7 +81,8 @@ float sb(vec3 d, vec3 l, float s, float w){ float c=dot(d,normalize(l)); return 
 vec3 env(vec3 d, float r){
   float w=mix(.02,.62,r);
   vec3 c=mix(vec3(.010,.014,.024), vec3(.055,.07,.10), smoothstep(-.5,1.,d.y));
-  c+=vec3(1.,.98,.96)*3.2*sb(d,KEY,.30,w);
+  c+=vec3(1.,.98,.96)*2.1*sb(d,KEY,.30,w);
+  c+=vec3(.72,.82,1.)*1.5*smoothstep(.05+w*.22,0.,abs(d.y-.16))*smoothstep(-.1,.7,d.z)/(1.+w*3.);
   c+=vec3(1.,.36,.72)*2.6*sb(d,PINK,.36,w);
   c+=vec3(.30,.96,.86)*2.1*sb(d,MINT,.36,w);
   c+=vec3(.62,.60,1.)*.55*sb(d,FILL,.55,w);
@@ -116,9 +117,9 @@ void main(){
   float a=max(uRough*uRough,.03), nv=max(dot(N,V),.001);
   vec3 F0=mix(vec3(.04),uBase,uMetal), dif=uBase*(1.-uMetal);
   float sh=shadow();
-  vec3 c=lit(N,V,KEY,vec3(1.,.97,.93)*3.4,F0,dif,a)*sh;
-  c+=lit(N,V,PINK,vec3(1.,.34,.70)*2.6,F0,dif,a);
-  c+=lit(N,V,MINT,vec3(.28,.95,.84)*2.2,F0,dif,a);
+  vec3 c=lit(N,V,KEY,vec3(1.,.97,.93)*2.7,F0,dif,a)*sh;
+  c+=lit(N,V,PINK,vec3(1.,.34,.70)*3.0,F0,dif,a);
+  c+=lit(N,V,MINT,vec3(.28,.95,.84)*2.6,F0,dif,a);
   c+=lit(N,V,vec3(.15,.2,1.),vec3(.80,.84,1.)*1.1,F0,dif,a)*mix(.6,1.,sh);
   vec3 R=reflect(-V,N);
   vec4 r4=uRough*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);
@@ -156,10 +157,12 @@ void main(){
 const VS_PT = `#version 300 es
 layout(location=0) in vec3 aP; layout(location=1) in vec4 aC; layout(location=2) in float aS;
 uniform mat4 uVP; uniform float uPx; out vec4 vC;
-void main(){ gl_Position=uVP*vec4(aP,1.); gl_PointSize=max(aS*uPx/gl_Position.w,1.5); vC=aC; }`;
+void main(){ gl_Position=uVP*vec4(aP,1.); gl_PointSize=clamp(aS*uPx/gl_Position.w,1.5,420.); vC=aC; }`;
 const FS_PT = `#version 300 es
 precision highp float; in vec4 vC; out vec4 o;
-void main(){ float d=length(gl_PointCoord-.5)*2.; float a=mix(pow(max(1.-d,0.),2.2), smoothstep(1.,.82,d)*(.55+.45*smoothstep(.5,.95,d)), vC.a>1.?1.:0.);
+void main(){ float d=length(gl_PointCoord-.5)*2.;
+  if(vC.a>=3.){ float l=vC.a-3.; float g=exp(-pow((d-.86)/.05,2.))+.4*exp(-pow((d-.60)/.04,2.))*l; vec3 r=vC.rgb*g*l*l*.42; o=vec4(r,max(r.r,max(r.g,r.b))*.7); return; }
+  float a=mix(pow(max(1.-d,0.),2.2), smoothstep(1.,.82,d)*(.55+.45*smoothstep(.5,.95,d)), vC.a>1.?1.:0.);
   vec3 c=vC.rgb*a*min(vC.a,1.)*(vC.a>1.?(vC.a-1.):1.); o=vec4(c, max(c.r,max(c.g,c.b))*.7); }`;
 const VS_FS = `#version 300 es
 out vec2 uv; void main(){ vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2)); uv=p; gl_Position=vec4(p*2.-1.,0.,1.); }`;
@@ -336,9 +339,11 @@ function stepStrings(dt) {
   }
 }
 /* sparks thrown off where a string is let go, and dust hanging in the light */
-const NP = 220, ND = 90, PT = new Float32Array((NP + ND) * 8), PV = new Float32Array(NP * 4); let pHead = 0, ptVAO, ptBuf;
+const NP = 220, ND = 90, NR = 8, PT = new Float32Array((NP + ND + NR) * 8), RG = new Float32Array(NR).fill(9), PV = new Float32Array(NP * 4); let pHead = 0, ptVAO, ptBuf;
 const DUST = [];
+let rHead = 0;
 function spark(x, y, col, dir) {
+  { const o = (NP + ND + rHead) * 8; RG[rHead] = 0; rHead = (rHead + 1) % NR; PT[o] = x; PT[o + 1] = y; PT[o + 2] = 0; PT[o + 3] = col[0] * .6 + .4; PT[o + 4] = col[1] * .6 + .4; PT[o + 5] = col[2] * .6 + .4; }
   for (let i = 0; i < 12; i++) {
     const j = pHead; pHead = (pHead + 1) % NP; const o = j * 8, a = Math.random() * 6.283, sp = .05 + Math.random() * .28;
     PT[o] = x; PT[o + 1] = y + (Math.random() - .5) * .01; PT[o + 2] = (Math.random() - .5) * .004;
@@ -347,6 +352,7 @@ function spark(x, y, col, dir) {
   }
 }
 function stepPoints(t, dt) {
+  for (let i = 0; i < NR; i++) { const o = (NP + ND + i) * 8, a = (RG[i] += dt) / .85; PT[o + 6] = a < 1 ? 4 - a : 0; PT[o + 7] = .004 + .046 * (1 - (1 - Math.min(a, 1)) ** 3); }
   for (let j = 0; j < NP; j++) {
     const o = j * 8; if (PT[o + 6] <= 0) continue;
     PT[o] += PV[j * 4] * dt; PT[o + 1] += PV[j * 4 + 1] * dt; PT[o + 2] += PV[j * 4 + 2] * dt;
@@ -471,7 +477,7 @@ function fit() {
   });
   // strings cover everything the camera can see, at its widest swing
   let sx0 = 1e9, sx1 = -1e9, sy0 = 1e9, sy1 = -1e9;
-  for (const yy of [P.yaw0 - .12, P.yaw0 + .12]) { camera(yy, P.pitch0); for (const [px, py] of [[0, 0], [W, 0], [0, H], [W, H]]) { const w = unproject(px, py, 0); sx0 = Math.min(sx0, w[0]); sx1 = Math.max(sx1, w[0]); sy0 = Math.min(sy0, w[1]); sy1 = Math.max(sy1, w[1]); } }
+  for (const yy of [P.yaw0 - .17, P.yaw0 + .17]) { camera(yy, P.pitch0); for (const [px, py] of [[0, 0], [W, 0], [0, H], [W, H]]) { const w = unproject(px, py, 0); sx0 = Math.min(sx0, w[0]); sx1 = Math.max(sx1, w[0]); sy0 = Math.min(sy0, w[1]); sy1 = Math.max(sy1, w[1]); } }
   makeStrings(sx0 - .03, sx1 + .03, sy0 - .08, sy1 + .08);
   camera(yaw, pitch);
 }
@@ -488,8 +494,8 @@ function animate(t, dt) {
   const now = performance.now() / 1000, live = ptr && now - ptrT < 2.5;
   let near = null;
   if (live) { const w = unproject(ptr[0], ptr[1], P.side * P.zA); near = (w[0] > 0) === (HANDS[0].hx > 0) ? HANDS[0] : HANDS[1]; near.px = w; }
-  yawT = P.yaw0 + .045 * Math.sin(t * .23) + (live ? (ptr[0] / W - .5) * -.10 : 0);
-  pitchT = P.pitch0 + .012 * Math.sin(t * .31 + 1) + (live ? (ptr[1] / H - .5) * .05 : 0);
+  yawT = P.yaw0 + .045 * Math.sin(t * .23) + (live ? (ptr[0] / W - .5) * -.17 : 0);
+  pitchT = P.pitch0 + .012 * Math.sin(t * .31 + 1) + (live ? (ptr[1] / H - .5) * .075 : 0);
   yaw += (yawT - yaw) * Math.min(1, dt * 2.2); pitch += (pitchT - pitch) * Math.min(1, dt * 2.2);
   for (const h of HANDS) {
     const ph = t / P.T + h.ph;
@@ -577,7 +583,7 @@ function draw() {
     [[0, 3, 0], [1, 4, 12], [2, 1, 28]].forEach(([l, n, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 32, o); }); }
   gl.bindVertexArray(ptVAO); gl.bindBuffer(gl.ARRAY_BUFFER, ptBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, PT);
   gl.useProgram(PG.pt.p); gl.uniformMatrix4fv(PG.pt.u.uVP, false, VP); gl.uniform1f(PG.pt.u.uPx, proj[5] * PH);
-  gl.depthMask(false); gl.blendFunc(gl.ONE, gl.ONE); gl.drawArrays(gl.POINTS, 0, NP + ND); gl.depthMask(true);
+  gl.depthMask(false); gl.blendFunc(gl.ONE, gl.ONE); gl.drawArrays(gl.POINTS, 0, NP + ND + NR); gl.depthMask(true);
   gl.bindVertexArray(null); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
   // resolve, bloom, out
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER, FB.ms.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, FB.rs.f); gl.blitFramebuffer(0, 0, PW, PH, 0, 0, PW, PH, gl.COLOR_BUFFER_BIT, gl.NEAREST);
