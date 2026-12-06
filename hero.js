@@ -161,7 +161,7 @@ void main(){ gl_Position=uVP*vec4(aP,1.); gl_PointSize=clamp(aS*uPx/gl_Position.
 const FS_PT = `#version 300 es
 precision highp float; in vec4 vC; out vec4 o;
 void main(){ float d=length(gl_PointCoord-.5)*2.;
-  if(vC.a>=3.){ float l=vC.a-3.; float g=exp(-pow((d-.86)/.05,2.))+.4*exp(-pow((d-.60)/.04,2.))*l; vec3 r=vC.rgb*g*l*l*.42; o=vec4(r,max(r.r,max(r.g,r.b))*.7); return; }
+  if(vC.a>=3.){ float l=vC.a-3.; float g=exp(-pow((d-.86)/.05,2.))+.4*exp(-pow((d-.60)/.04,2.))*l; vec3 r=vC.rgb*g*l*l*.30; o=vec4(r,max(r.r,max(r.g,r.b))*.7); return; }
   float a=mix(pow(max(1.-d,0.),2.2), smoothstep(1.,.82,d)*(.55+.45*smoothstep(.5,.95,d)), vC.a>1.?1.:0.);
   vec3 c=vC.rgb*a*min(vC.a,1.)*(vC.a>1.?(vC.a-1.):1.); o=vec4(c, max(c.r,max(c.g,c.b))*.7); }`;
 const VS_FS = `#version 300 es
@@ -342,9 +342,9 @@ function stepStrings(dt) {
 const NP = 220, ND = 90, NR = 8, PT = new Float32Array((NP + ND + NR) * 8), RG = new Float32Array(NR).fill(9), PV = new Float32Array(NP * 4); let pHead = 0, ptVAO, ptBuf;
 const DUST = [];
 let rHead = 0;
-function spark(x, y, col, dir) {
-  { const o = (NP + ND + rHead) * 8; RG[rHead] = 0; rHead = (rHead + 1) % NR; PT[o] = x; PT[o + 1] = y; PT[o + 2] = 0; PT[o + 3] = col[0] * .6 + .4; PT[o + 4] = col[1] * .6 + .4; PT[o + 5] = col[2] * .6 + .4; }
-  for (let i = 0; i < 12; i++) {
+function spark(x, y, col, dir, n = 12, ring = true) {
+  if (ring) { const o = (NP + ND + rHead) * 8; RG[rHead] = 0; rHead = (rHead + 1) % NR; PT[o] = x; PT[o + 1] = y; PT[o + 2] = 0; PT[o + 3] = col[0] * .6 + .4; PT[o + 4] = col[1] * .6 + .4; PT[o + 5] = col[2] * .6 + .4; }
+  for (let i = 0; i < n; i++) {
     const j = pHead; pHead = (pHead + 1) % NP; const o = j * 8, a = Math.random() * 6.283, sp = .05 + Math.random() * .28;
     PT[o] = x; PT[o + 1] = y + (Math.random() - .5) * .01; PT[o + 2] = (Math.random() - .5) * .004;
     PT[o + 3] = col[0] * .7 + .3; PT[o + 4] = col[1] * .7 + .3; PT[o + 5] = col[2] * .7 + .3; PT[o + 6] = 1; PT[o + 7] = .0022 + Math.random() * .003;
@@ -352,7 +352,7 @@ function spark(x, y, col, dir) {
   }
 }
 function stepPoints(t, dt) {
-  for (let i = 0; i < NR; i++) { const o = (NP + ND + i) * 8, a = (RG[i] += dt) / .85; PT[o + 6] = a < 1 ? 4 - a : 0; PT[o + 7] = .004 + .046 * (1 - (1 - Math.min(a, 1)) ** 3); }
+  for (let i = 0; i < NR; i++) { const o = (NP + ND + i) * 8, a = (RG[i] += dt) / .85; PT[o + 6] = a < 1 ? 4 - a : 0; PT[o + 7] = .004 + .032 * (1 - (1 - Math.min(a, 1)) ** 3); }
   for (let j = 0; j < NP; j++) {
     const o = j * 8; if (PT[o + 6] <= 0) continue;
     PT[o] += PV[j * 4] * dt; PT[o + 1] += PV[j * 4 + 1] * dt; PT[o + 2] += PV[j * 4 + 2] * dt;
@@ -381,6 +381,21 @@ function pierce(h, f) {
   if (Math.abs(tip[14]) < P.rt * .7) return [tip[12], tip[13]];
   return null;
 }
+function nudge(s, k, a) { if (s < 0 || s >= NS || heldK[s] >= 0) return; const o = s * NN; for (let j = -3; j <= 3; j++) U[o + k + j] += a * (1 - Math.abs(j) / 4); }
+function answer(s, k, sd) { nudge(s - 1, k, sd * .0020); nudge(s + 1, k, sd * .0020); nudge(s - 7, k, sd * .0026); nudge(s + 7, k, sd * .0026); }
+let sPrev = null;
+function strum(px, py) {
+  if (!NS || !loaded) return;
+  const w = unproject(px, py, 0), pv = sPrev; sPrev = w;
+  if (!pv || Math.abs(w[0] - pv[0]) > P.sp * 7) return;
+  if (px > TB.x0 - 20 && px < TB.x1 + 20 && py > TB.y0 - 20 && py < TB.y1 + 20) return;       // the strings behind the title stay quiet
+  const a = Math.min(pv[0], w[0]), b = Math.max(pv[0], w[0]), dir = w[0] > pv[0] ? 1 : -1;
+  const k = clamp(Math.round((w[1] - SY0) / (SY1 - SY0) * (NN - 1)), 4, NN - 5);
+  for (let i = Math.max(0, Math.ceil((a - XS[0]) / P.sp)); i < NS && XS[i] <= b; i++) {
+    if (XS[i] < a || cool[i] > T || heldK[i] >= 0) continue;
+    nudge(i, k, dir * .0085); answer(i, k, dir * .5); cool[i] = T + .1; plucks++; spark(XS[i], w[1], COL[i], dir, 4, false);
+  }
+}
 function contacts(t, dt) {
   heldK.fill(-1);
   for (const h of HANDS) for (let f = 0; f < 5; f++) {
@@ -401,7 +416,7 @@ function contacts(t, dt) {
     if (s >= 0) {
       const sd = h.side[f], want = p[0] + sd * P.rt - XS[s];
       if (sd * want <= 0) { if (sd * (XS[s] + U[s * NN + k] - p[0]) > P.rt * 1.6) h.hold[f] = -1; h.glow[f] *= Math.exp(-dt * 7); }
-      else if (Math.abs(want) > P.umax) { h.hold[f] = -1; cool[s] = t + .22; plucks++; h.glow[f] = 1; spark(XS[s] + U[s * NN + k], p[1], COL[s], -sd); }
+      else if (Math.abs(want) > P.umax) { h.hold[f] = -1; cool[s] = t + .22; plucks++; h.glow[f] = 1; spark(XS[s] + U[s * NN + k], p[1], COL[s], -sd); answer(s, k, -sd); }
       else { heldK[s] = k; heldU[s] = want; h.glow[f] = Math.max(h.glow[f], Math.abs(want) / P.umax); }
     } else h.glow[f] *= Math.exp(-dt * 7);
   }
@@ -484,7 +499,7 @@ function fit() {
 
 /* ───────── pointer ───────── */
 let ptr = null, ptrT = -9, down = false;
-addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); if (e.clientY > r.bottom || e.clientY < r.top) { ptr = null; return; } ptr = [e.clientX - r.left, e.clientY - r.top]; ptrT = performance.now() / 1000; kick(); }, { passive: true });
+addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); if (e.clientY > r.bottom || e.clientY < r.top) { ptr = null; sPrev = null; return; } ptr = [e.clientX - r.left, e.clientY - r.top]; strum(ptr[0], ptr[1]); ptrT = performance.now() / 1000; kick(); }, { passive: true });
 addEventListener('pointerdown', () => { down = true; ptrT = performance.now() / 1000; }, { passive: true });
 addEventListener('pointerup', () => { down = false; }, { passive: true });
 
@@ -501,7 +516,7 @@ function animate(t, dt) {
     const ph = t / P.T + h.ph;
     let tx = h.hx + P.glide * Math.sin(ph * Math.PI) * (narrow ? .5 : 1), ty = h.hy + .012 * Math.sin(ph * Math.PI * .74 + h.m);
     let dipT = .5 + .5 * Math.sin(ph * Math.PI * .5);
-    if (h === near) { const lim = narrow ? .12 : .16; tx = clamp(h.px[0] + h.m * .02, h.hx - lim, h.hx + lim); ty = clamp(h.px[1] - .05, h.hy - .14, h.hy + .12); dipT = 1; }
+    if (h === near) { const lim = narrow ? .12 : .16; const inw = narrow ? .05 : .022; tx = clamp(h.px[0] + h.m * .02, h.hx - (h.hx > 0 ? inw : lim), h.hx + (h.hx > 0 ? lim : inw)); ty = clamp(h.px[1] - .05, h.hy - .14, h.hy + (narrow ? .05 : .028)); dipT = 1; }
     const k = h === near ? 46 : 14, c = h === near ? 11 : 6.5;
     h.vx += ((tx - h.ax) * k - h.vx * c) * dt; h.vy += ((ty - h.ay) * k - h.vy * c) * dt;
     h.ax += h.vx * dt; h.ay += h.vy * dt;

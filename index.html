@@ -44,4 +44,4 @@ function fmt(i,v){var s=String(Math.round(v));if(i.comma)s=s.replace(/\B(?=(\d{3
 function run(i,wait){i.done=true;setTimeout(function(){var t0=performance.now();(function f(now){var q=Math.min(1,(now-t0)/1100),e=1-Math.pow(1-q,3);i.b.textContent=q<1?fmt(i,i.n*e):i.t;if(q<1)requestAnimationFrame(f)})(t0)},wait)}
 function check(){var left=0;items.forEach(function(i,k){if(i.done)return;var r=i.b.getBoundingClientRect();if(r.top<innerHeight*.92&&r.bottom>0)run(i,k*90);else left++});if(!left)removeEventListener('scroll',check)}
 addEventListener('scroll',check,{passive:true});check()})();
-</script><script src="results.js?v=4"></script><script src="hero.js?v=7" defer></script></body></html>
+</script><script src="results.js?v=4"></script><script src="hero.js?v=8" defer></script></body></html>
