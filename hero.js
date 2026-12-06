@@ -19,7 +19,7 @@ const P = {
   zA: 0.046,             // knuckles in front of the string plane, m
   side: -1, lean: 0.62, dive: 0.55, roll: 0.35, tilt: -0.18,
   rest: [.30, .52, .30], pull: [.50, .80, .45], spread: .075, thumb: [.55, .10, .25, .28],
-  rt: 0.0075, umax: 0.0185,
+  rt: 0.0075, umax: 0.0215,
   glide: 0.05, T: 3.4,
   exposure: 0.64, bloom: 0.5, freeze: -1,
 };
@@ -137,23 +137,25 @@ void main(){ vW=aP; vS=aS; vU=aU; vC=aC; vE=aE; gl_Position=uVP*vec4(aP,1.); }`;
 const FS_STR = `#version 300 es
 precision highp float;
 in vec3 vW,vS,vC; in float vU; in vec2 vE; out vec4 o;
-uniform vec3 uCam; uniform vec4 uTB; uniform float uFeather,uExp;
+uniform vec3 uCam; uniform vec4 uTB; uniform float uFeather,uExp,uSheet;
 ${LIGHTS}
 void main(){
   vec3 V=normalize(uCam-vW), S=normalize(vS);
-  vec3 N=normalize(S*vU+V*sqrt(max(1.-vU*vU,0.)));
+  float w=uSheet>.5?0.:vU;
+  vec3 N=normalize(S*w+V*sqrt(max(1.-w*w,0.)));
   vec3 T=normalize(cross(S,V));
   vec3 c=vC*(.035+.22*max(dot(N,normalize(KEY)),0.));
   vec3 Lk=normalize(KEY), H=normalize(Lk+V); float th=dot(T,H); c+=vec3(1.)*pow(max(1.-th*th,0.),90.)*.45*max(dot(N,Lk),0.);
   c+=vec3(1.,.36,.72)*pow(max(dot(N,normalize(PINK)),0.),2.)*.42;
   c+=vec3(.30,.96,.86)*pow(max(dot(N,normalize(MINT)),0.),2.)*.34;
   c+=env(reflect(-V,N),.25)*.10;
-  c+=vC*vE.x*(2.2+1.2*(1.-vU*vU));
+  c+=vC*vE.x*(2.2+1.2*(1.-w*w));
   c=pow(aces(c*uExp),vec3(1./2.2));
   vec2 p=gl_FragCoord.xy, h=(uTB.zw-uTB.xy)*.5, q=abs(p-(uTB.xy+uTB.zw)*.5)-h;
   float sd=length(max(q,0.))+min(max(q.x,q.y),0.);
   float m=mix(.07,1.,smoothstep(-uFeather*.25,uFeather,sd));
-  o=vec4(c,1.)*vE.y*m; }`;
+  float dw=uSheet>.5?.55+1.9*pow(abs(vU),6.):1.;
+  o=vec4(c,1.)*min(vE.y*dw,1.)*m; }`;
 const VS_PT = `#version 300 es
 layout(location=0) in vec3 aP; layout(location=1) in vec4 aC; layout(location=2) in float aS;
 uniform mat4 uVP; uniform float uPx; out vec4 vC;
@@ -296,18 +298,21 @@ class Hand {
 const HANDS = [new Hand(1), new Hand(-1)];
 
 /* ───────── strings ───────── */
-const NN = 46; let SX0 = -1, SX1 = 1, NS = 0, XS, U, Up, Vv, E, RAD, COL, CS, cool, heldK, heldU, SY0 = -.5, SY1 = .5, strVAO, strBuf, strIB, strArr, strIdxN = 0;
+const NN = 34; let SX0 = -1, SX1 = 1, NS = 0, XS, U, Lo, Hi, Vv, E, RAD, COL, F1, S0, BR, BV, own, act, cool, heldK, heldU, SY0 = -.5, SY1 = .5, strVAO, strBuf, strIB, strArr, strIdxN = 0;
 const ROSE = [1, .30, .52], SKY = [.22, .52, 1.0], SILVER = [.60, .65, .76], BRASS = [.86, .60, .30];
 function makeStrings(x0, x1, y0, y1) {
   const n = Math.max(8, Math.ceil((x1 - x0) / P.sp) + 2), first = Math.floor(x0 / P.sp) - 1;
   SY0 = y0; SY1 = y1; SX0 = x0; SX1 = x1;
   if (n === NS && XS && Math.abs(XS[0] - first * P.sp) < 1e-6) return;
-  NS = n; XS = new Float32Array(n); U = new Float32Array(n * NN); Up = new Float32Array(n * NN); Vv = new Float32Array(n * NN); E = new Float32Array(n); RAD = new Float32Array(n); COL = []; CS = new Float32Array(n);
+  NS = n; XS = new Float32Array(n); U = new Float32Array(n * NN); Lo = new Float32Array(n * NN); Hi = new Float32Array(n * NN); Vv = new Float32Array(n * NN); E = new Float32Array(n); RAD = new Float32Array(n); COL = [];
+  F1 = new Float32Array(n); S0 = new Float32Array(n); BR = new Float32Array(n); BV = new Float32Array(n); own = new Uint8Array(n); act = new Uint8Array(n);
   cool = new Float32Array(n); heldK = new Int16Array(n).fill(-1); heldU = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const gi = first + i, o = ((gi % 7) + 7) % 7, fr = i / (n - 1);
     XS[i] = gi * P.sp;
-    RAD[i] = .00095 - .00045 * fr; CS[i] = 9 + 13 * fr;
+    RAD[i] = .00095 - .00045 * fr;
+    F1[i] = 26 * Math.pow(60 / 26, fr);                                   // fundamental, Hz: bass on the left, treble on the right
+    S0[i] = .55 + 1.25 * fr;                                              // loss: a bass string rings longer than a treble one
     COL.push(o === 0 ? ROSE : o === 3 ? SKY : fr < .16 ? BRASS : SILVER);
   }
   for (const h of HANDS) h.hold.fill(-1);
@@ -322,22 +327,58 @@ function makeStrings(x0, x1, y0, y1) {
   gl.bindVertexArray(null);
 }
 let plucks = 0;
+/* Each string is the damped wave equation  u_tt = c² u_yy − 2σ0 u_t + 2σ1 u_tyy : c = 2 L f1, σ0 the loss every partial shares,
+   σ1 the loss that takes the high partials first, so a pluck starts angular and bright and settles into its fundamental.
+   The top end is fixed. The bottom end sits on the board: a heavy sprung point the string pulls on, tied to its
+   neighbours' points, so a ringing string sets the ones beside it going, slowly, and the board takes energy out of all
+   of them. A finger on a string holds one point of it and damps the rest. What the string swept through within the
+   frame (Lo..Hi) is kept, because that, not one instant, is what an eye or a shutter sees of a string. */
+const ST = { sig1: .0016, bm: 40, wb2: 4e5, wc2: 1.2e6, gb: 40, mute: 15, cfl: .9 };   // measured: a 13 mm pluck sets its neighbours ringing to about 1.4 mm
 function stepStrings(dt) {
-  const dx = (SY1 - SY0) / (NN - 1), ns = Math.max(2, Math.ceil(dt * 22 / (dx * .7))), h = dt / ns;
+  const L = SY1 - SY0, dx = L / (NN - 1), i2 = 1 / (dx * dx); let cmax = 0;
   for (let s = 0; s < NS; s++) {
-    const o = s * NN, c2 = CS[s] * CS[s] / (dx * dx), hk = heldK[s], hu = heldU[s];
-    if (hk < 0) { let m = 0; for (let k = 1; k < NN - 1; k++) { const a = Math.abs(U[o + k]) + Math.abs(Vv[o + k]) * .02; if (a > m) m = a; } if (m < 2e-6) { E[s] *= .9; continue; } }
-    for (let it = 0; it < ns; it++) {
-      for (let k = 1; k < NN - 1; k++) Vv[o + k] += (c2 * (U[o + k - 1] - 2 * U[o + k] + U[o + k + 1]) - 1.05 * Vv[o + k]) * h;
-      let pv = 0;
-      for (let k = 1; k < NN - 1; k++) { const v = Vv[o + k], sm = v + .06 * (pv - 2 * v + Vv[o + k + 1]); pv = v; Vv[o + k] = sm; }
-      for (let k = 1; k < NN - 1; k++) { let u = U[o + k] + Vv[o + k] * h; if (u > .03) { u = .03; Vv[o + k] = 0; } else if (u < -.03) { u = -.03; Vv[o + k] = 0; } U[o + k] = u; }
-      if (hk >= 0) { U[o + hk] = hu; Vv[o + hk] = 0; }
+    const o = s * NN; let m = 0;
+    for (let k = 0; k < NN; k++) { const u = U[o + k]; Lo[o + k] = u; Hi[o + k] = u; const a = Math.abs(u) + Math.abs(Vv[o + k]) * .003; if (a > m) m = a; }
+    own[s] = heldK[s] >= 0 ? 2 : m > 4e-4 ? 2 : m > 3e-6 ? 1 : 0;
+  }
+  for (let s = 0; s < NS; s++) {
+    act[s] = own[s] || (s > 0 && own[s - 1] > 1) || (s < NS - 1 && own[s + 1] > 1) ? 1 : 0;
+    if (act[s]) { const c = 2 * L * F1[s]; if (c > cmax) cmax = c; }
+    else { E[s] *= .9; if (own[s] === 0 && (BR[s] !== 0 || U[s * NN + 1] !== 0)) { U.fill(0, s * NN, s * NN + NN); Vv.fill(0, s * NN, s * NN + NN); BR[s] = BV[s] = 0; } }
+  }
+  if (!cmax) return;
+  const SIG1 = ST.sig1, BM = ST.bm, WB2 = ST.wb2, WC2 = ST.wc2, GB = ST.gb, MUTE = ST.mute;
+  const ns = Math.max(2, Math.ceil(dt * cmax / (dx * ST.cfl))), h = dt / ns, s1 = 2 * SIG1 * i2;
+  for (let it = 0; it < ns; it++) {
+    // every kick from the positions as they stand, then every drift: taken one string at a time the coupled board gains energy
+    for (let s = 0; s < NS; s++) {
+      if (!act[s]) continue;
+      const o = s * NN, c = 2 * L * F1[s], c2 = c * c * i2, hk = heldK[s], s0 = 2 * (hk >= 0 ? S0[s] + MUTE : S0[s]);
+      const b = BR[s], bl = s > 0 ? BR[s - 1] : 0, br = s < NS - 1 ? BR[s + 1] : 0;
+      BV[s] += h * (c2 / BM * (U[o + 1] - b) - WB2 * b - WC2 * (2 * b - bl - br) - GB * BV[s]);
+      let vp = 0;
+      for (let k = 1; k < NN - 1; k++) { const v = Vv[o + k]; Vv[o + k] = v + h * (c2 * (U[o + k - 1] - 2 * U[o + k] + U[o + k + 1]) - s0 * v + s1 * (vp - 2 * v + Vv[o + k + 1])); vp = v; }
+      if (hk >= 0) Vv[o + hk] = 0;
     }
-    let m = 0; for (let k = 1; k < NN - 1; k++) { const a = Math.abs(U[o + k]); if (a > m) m = a; }
+    for (let s = 0; s < NS; s++) {
+      if (!act[s]) continue;
+      const o = s * NN, hk = heldK[s];
+      BR[s] = U[o] = BR[s] + h * BV[s];
+      for (let k = 1; k < NN - 1; k++) { let u = U[o + k] + Vv[o + k] * h; if (u > .034) { u = .034; Vv[o + k] = 0; } else if (u < -.034) { u = -.034; Vv[o + k] = 0; } U[o + k] = u; if (u < Lo[o + k]) Lo[o + k] = u; else if (u > Hi[o + k]) Hi[o + k] = u; }
+      if (hk >= 0) { const u = U[o + hk] = heldU[s]; if (u < Lo[o + hk]) Lo[o + hk] = u; else if (u > Hi[o + hk]) Hi[o + hk] = u; }
+    }
+  }
+  for (let s = 0; s < NS; s++) {
+    if (!act[s]) continue;
+    const o = s * NN; let m = 0; for (let k = 1; k < NN - 1; k++) { const a = Math.max(-Lo[o + k], Hi[o + k]); if (a > m) m = a; }
     E[s] = Math.max(E[s] * Math.exp(-dt * 3.2), Math.min(m / P.umax, 1.3));
   }
 }
+/* a pluck: the whole string is drawn into the triangle a finger or a pick leaves it in, then let go */
+function pluck(s, k, a) { if (s < 0 || s >= NS || heldK[s] >= 0) return; const o = s * NN; for (let j = 1; j < NN - 1; j++) U[o + j] += a * (j <= k ? j / k : (NN - 1 - j) / (NN - 1 - k)); }
+/* how far a string can be pulled at node k before it slips off the finger: the force it pulls back with is
+   T·u·(1/a + 1/(L−a)), so near an end it lets go sooner than in the middle */
+function slip(k) { const a = k / (NN - 1); return P.umax * 4 * a * (1 - a); }
 /* sparks thrown off where a string is let go, and dust hanging in the light */
 const NP = 220, ND = 90, NR = 8, PT = new Float32Array((NP + ND + NR) * 8), RG = new Float32Array(NR).fill(9), PV = new Float32Array(NP * 4); let pHead = 0, ptVAO, ptBuf;
 const DUST = [];
@@ -381,19 +422,17 @@ function pierce(h, f) {
   if (Math.abs(tip[14]) < P.rt * .7) return [tip[12], tip[13]];
   return null;
 }
-function nudge(s, k, a) { if (s < 0 || s >= NS || heldK[s] >= 0) return; const o = s * NN; for (let j = -3; j <= 3; j++) U[o + k + j] += a * (1 - Math.abs(j) / 4); }
-function answer(s, k, sd) { nudge(s - 1, k, sd * .0020); nudge(s + 1, k, sd * .0020); nudge(s - 7, k, sd * .0026); nudge(s + 7, k, sd * .0026); }
 let sPrev = null;
 function strum(px, py) {
   if (!NS || !loaded) return;
   const w = unproject(px, py, 0), pv = sPrev; sPrev = w;
   if (!pv || Math.abs(w[0] - pv[0]) > P.sp * 7) return;
   if (px > TB.x0 - 20 && px < TB.x1 + 20 && py > TB.y0 - 20 && py < TB.y1 + 20) return;       // the strings behind the title stay quiet
-  const a = Math.min(pv[0], w[0]), b = Math.max(pv[0], w[0]), dir = w[0] > pv[0] ? 1 : -1;
+  const a = Math.min(pv[0], w[0]), b = Math.max(pv[0], w[0]), dir = w[0] > pv[0] ? 1 : -1, amp = clamp(.0035 + (b - a) * .16, .0035, .0105);   // a faster pass plucks harder
   const k = clamp(Math.round((w[1] - SY0) / (SY1 - SY0) * (NN - 1)), 4, NN - 5);
   for (let i = Math.max(0, Math.ceil((a - XS[0]) / P.sp)); i < NS && XS[i] <= b; i++) {
     if (XS[i] < a || cool[i] > T || heldK[i] >= 0) continue;
-    nudge(i, k, dir * .0085); answer(i, k, dir * .5); cool[i] = T + .1; plucks++; spark(XS[i], w[1], COL[i], dir, 4, false);
+    pluck(i, k, dir * amp); cool[i] = T + .1; plucks++; spark(XS[i], w[1], COL[i], dir, 4, false);
   }
 }
 function contacts(t, dt) {
@@ -416,8 +455,8 @@ function contacts(t, dt) {
     if (s >= 0) {
       const sd = h.side[f], want = p[0] + sd * P.rt - XS[s];
       if (sd * want <= 0) { if (sd * (XS[s] + U[s * NN + k] - p[0]) > P.rt * 1.6) h.hold[f] = -1; h.glow[f] *= Math.exp(-dt * 7); }
-      else if (Math.abs(want) > P.umax) { h.hold[f] = -1; cool[s] = t + .22; plucks++; h.glow[f] = 1; spark(XS[s] + U[s * NN + k], p[1], COL[s], -sd); answer(s, k, -sd); h.vx -= Math.sign(want) * .034; h.vy -= .012; }
-      else { heldK[s] = k; heldU[s] = want; h.glow[f] = Math.max(h.glow[f], Math.abs(want) / P.umax); }
+      else if (Math.abs(want) > slip(k)) { h.hold[f] = -1; cool[s] = t + .22; plucks++; h.glow[f] = 1; spark(XS[s] + U[s * NN + k], p[1], COL[s], -sd); h.vx -= Math.sign(want) * .034; h.vy -= .012; }
+      else { heldK[s] = k; heldU[s] = want; h.glow[f] = Math.max(h.glow[f], Math.abs(want) / slip(k)); }
     } else h.glow[f] *= Math.exp(-dt * 7);
   }
 }
@@ -554,23 +593,22 @@ function buildStrings() {
   for (let s = 0; s < NS; s++) {
     const x = XS[s], c = COL[s], e = Math.min(E[s], 1.2), r0 = RAD[s] * (1 + .25 * e), ub = s * NN;
     for (let k = 0; k < NN; k++) {
-      const u = U[ub + k], up = Up[ub + k], px = x + u, py = SY0 + k * dy, k0 = k > 0 ? k - 1 : k, k1 = k < NN - 1 ? k + 1 : k;
+      const u = U[ub + k], lo = Lo[ub + k], hi = Hi[ub + k], px = x + u, py = SY0 + k * dy, k0 = k > 0 ? k - 1 : k, k1 = k < NN - 1 ? k + 1 : k;
       let tx = U[ub + k1] - U[ub + k0], ty = (k1 - k0) * dy; const tl = Math.hypot(tx, ty); tx /= tl; ty /= tl;
       const vx = cam[0] - px, vy = cam[1] - py, vz = cam[2], d = Math.hypot(vx, vy, vz);
       let sx = ty * vz, sy = -tx * vz, sz = tx * vy - ty * vx; const sl = Math.hypot(sx, sy, sz) || 1; sx /= sl; sy /= sl; sz /= sl;
-      const g = e * .35 + Math.min(Math.abs(Vv[ub + k]) * 1.6 + Math.abs(U[ub + k]) * 60, 1.5);
-      const minr = d * wpp * .62, r = r0 > minr ? r0 : minr, sw = Math.abs(u - up), bl = 2 * r / (2 * r + sw), al = (r0 > minr ? 1 : r0 / minr) * (.35 + .65 * bl), a2 = sw > r * .6 ? Math.min(1, (r0 > minr ? 1 : r0 / minr) * bl * 1.5) : 0;
+      const g = e * .35 + Math.min(Math.abs(Vv[ub + k]) * .3 + Math.abs(u) * 60, 1.5);
+      const minr = d * wpp * .62, r = r0 > minr ? r0 : minr, sw = hi - lo, bl = 2 * r / (2 * r + sw), al = (r0 > minr ? 1 : r0 / minr) * (.2 + .8 * bl), a2 = sw > r * .6 ? Math.min(1, (r0 > minr ? 1 : r0 / minr) * bl * 1.5) : 0;
       for (let q = -1; q <= 1; q += 2) {
         A[o] = px + sx * r * q; A[o + 1] = py + sy * r * q; A[o + 2] = sz * r * q; A[o + 3] = sx; A[o + 4] = sy; A[o + 5] = sz; A[o + 6] = q;
         A[o + 7] = c[0]; A[o + 8] = c[1]; A[o + 9] = c[2]; A[o + 10] = g; A[o + 11] = al; o += 12;
       }
-      for (let q = 0; q < 2; q++) {                 // the blur: a sheet from where the string was to where it is
-        A[o2] = q ? px : x + up; A[o2 + 1] = py; A[o2 + 2] = 0; A[o2 + 3] = 1; A[o2 + 4] = 0; A[o2 + 5] = 0; A[o2 + 6] = 0;
+      for (let q = 0; q < 2; q++) {                 // the blur: a sheet across what the string swept through within this frame
+        A[o2] = x + (q ? hi : lo); A[o2 + 1] = py; A[o2 + 2] = 0; A[o2 + 3] = 1; A[o2 + 4] = 0; A[o2 + 5] = 0; A[o2 + 6] = q ? 1 : -1;
         A[o2 + 7] = c[0]; A[o2 + 8] = c[1]; A[o2 + 9] = c[2]; A[o2 + 10] = g; A[o2 + 11] = a2; o2 += 12;
       }
     }
   }
-  Up.set(U);
   gl.bindBuffer(gl.ARRAY_BUFFER, strBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, A);
 }
 function fsq(pg, dst, w, h) { gl.bindFramebuffer(gl.FRAMEBUFFER, dst); gl.viewport(0, 0, w, h); gl.useProgram(pg.p); }
@@ -597,7 +635,8 @@ function draw() {
   gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   { const u = PG.str.u; gl.useProgram(PG.str.p); gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform3fv(u.uCam, cam); gl.uniform1f(u.uExp, P.exposure);
     const pad = 16 * DPR; gl.uniform4f(u.uTB, TB.x0 * DPR - pad, PH - TB.y1 * DPR - pad, TB.x1 * DPR + pad, PH - TB.y0 * DPR + pad); gl.uniform1f(u.uFeather, 70 * DPR);
-    gl.bindVertexArray(strVAO); gl.drawElements(gl.TRIANGLES, strIdxN, gl.UNSIGNED_INT, 0); }
+    gl.bindVertexArray(strVAO); gl.uniform1f(u.uSheet, 1); gl.drawElements(gl.TRIANGLES, strIdxN / 2, gl.UNSIGNED_INT, strIdxN * 2);
+    gl.uniform1f(u.uSheet, 0); gl.drawElements(gl.TRIANGLES, strIdxN / 2, gl.UNSIGNED_INT, 0); }
   // sparks and dust: light only, they do not write depth
   if (!ptVAO) { ptVAO = gl.createVertexArray(); ptBuf = gl.createBuffer(); gl.bindVertexArray(ptVAO); gl.bindBuffer(gl.ARRAY_BUFFER, ptBuf); gl.bufferData(gl.ARRAY_BUFFER, PT.byteLength, gl.DYNAMIC_DRAW);
     [[0, 3, 0], [1, 4, 12], [2, 1, 28]].forEach(([l, n, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 32, o); }); }
@@ -648,6 +687,8 @@ window.__hand = {
   P, HANDS,
   state: () => ({ ok: true, loaded, err: ERR, glerr: gl.getError(), fps: Math.round(fps), strings: NS, plucks, frames, W, H, DPR, narrow, handPx: Math.round(handPx), tris: MESH.reduce((a, m) => a + m.ni / 3, 0) }),
   bench: n => { const t0 = performance.now(); for (let i = 0; i < n; i++) { step(1 / 60); draw(); } gl.finish(); return (performance.now() - t0) / n; },
-  fit,
+  fit, pluck, ST,
+  strings: () => ({ L: SY1 - SY0, NN, F1: Array.from(F1), amp: Array.from({ length: NS }, (_, s) => { let m = 0; for (let k = 1; k < NN - 1; k++) m = Math.max(m, Math.abs(U[s * NN + k])); return m; }), env: Array.from({ length: NS }, (_, s) => { let m = 0; for (let k = 1; k < NN - 1; k++) m = Math.max(m, Hi[s * NN + k] - Lo[s * NN + k]); return m; }), act: Array.from(act) }),
+  sim: (n, dt = 1 / 60) => { const t0 = performance.now(); for (let i = 0; i < n; i++) stepStrings(dt); return (performance.now() - t0) / n; },
 };
 })();
