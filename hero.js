@@ -19,7 +19,7 @@ const P = {
   zA: 0.046,             // knuckles in front of the string plane, m
   side: -1, lean: 0.62, dive: 0.55, roll: 0.35, tilt: -0.18,
   rest: [.30, .52, .30], pull: [.50, .80, .45], spread: .075, thumb: [.55, .10, .25, .28],
-  rt: 0.0075, umax: 0.0135,
+  rt: 0.0075, umax: 0.0185,
   glide: 0.05, T: 3.4,
   exposure: 0.64, bloom: 0.5, freeze: -1,
 };
@@ -296,13 +296,13 @@ class Hand {
 const HANDS = [new Hand(1), new Hand(-1)];
 
 /* ───────── strings ───────── */
-const NN = 46; let SX0 = -1, SX1 = 1, NS = 0, XS, U, Vv, E, RAD, COL, CS, cool, heldK, heldU, SY0 = -.5, SY1 = .5, strVAO, strBuf, strIB, strArr, strIdxN = 0;
+const NN = 46; let SX0 = -1, SX1 = 1, NS = 0, XS, U, Up, Vv, E, RAD, COL, CS, cool, heldK, heldU, SY0 = -.5, SY1 = .5, strVAO, strBuf, strIB, strArr, strIdxN = 0;
 const ROSE = [1, .30, .52], SKY = [.22, .52, 1.0], SILVER = [.60, .65, .76], BRASS = [.86, .60, .30];
 function makeStrings(x0, x1, y0, y1) {
   const n = Math.max(8, Math.ceil((x1 - x0) / P.sp) + 2), first = Math.floor(x0 / P.sp) - 1;
   SY0 = y0; SY1 = y1; SX0 = x0; SX1 = x1;
   if (n === NS && XS && Math.abs(XS[0] - first * P.sp) < 1e-6) return;
-  NS = n; XS = new Float32Array(n); U = new Float32Array(n * NN); Vv = new Float32Array(n * NN); E = new Float32Array(n); RAD = new Float32Array(n); COL = []; CS = new Float32Array(n);
+  NS = n; XS = new Float32Array(n); U = new Float32Array(n * NN); Up = new Float32Array(n * NN); Vv = new Float32Array(n * NN); E = new Float32Array(n); RAD = new Float32Array(n); COL = []; CS = new Float32Array(n);
   cool = new Float32Array(n); heldK = new Int16Array(n).fill(-1); heldU = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const gi = first + i, o = ((gi % 7) + 7) % 7, fr = i / (n - 1);
@@ -311,9 +311,9 @@ function makeStrings(x0, x1, y0, y1) {
     COL.push(o === 0 ? ROSE : o === 3 ? SKY : fr < .16 ? BRASS : SILVER);
   }
   for (const h of HANDS) h.hold.fill(-1);
-  strArr = new Float32Array(n * NN * 2 * 12);
-  const idx = new Uint32Array(n * (NN - 1) * 6); let q = 0;
-  for (let s = 0; s < n; s++) for (let k = 0; k < NN - 1; k++) { const a = (s * NN + k) * 2; idx[q++] = a; idx[q++] = a + 1; idx[q++] = a + 2; idx[q++] = a + 2; idx[q++] = a + 1; idx[q++] = a + 3; }
+  strArr = new Float32Array(n * NN * 2 * 12 * 2);                       // the strings, then what each swept through in the last frame
+  const idx = new Uint32Array(n * (NN - 1) * 6 * 2); let q = 0;
+  for (let g = 0; g < 2; g++) for (let s = 0; s < n; s++) for (let k = 0; k < NN - 1; k++) { const a = ((g * n + s) * NN + k) * 2; idx[q++] = a; idx[q++] = a + 1; idx[q++] = a + 2; idx[q++] = a + 2; idx[q++] = a + 1; idx[q++] = a + 3; }
   strIdxN = q;
   if (!strVAO) { strVAO = gl.createVertexArray(); strBuf = gl.createBuffer(); strIB = gl.createBuffer(); }
   gl.bindVertexArray(strVAO); gl.bindBuffer(gl.ARRAY_BUFFER, strBuf); gl.bufferData(gl.ARRAY_BUFFER, strArr.byteLength, gl.DYNAMIC_DRAW);
@@ -328,7 +328,7 @@ function stepStrings(dt) {
     const o = s * NN, c2 = CS[s] * CS[s] / (dx * dx), hk = heldK[s], hu = heldU[s];
     if (hk < 0) { let m = 0; for (let k = 1; k < NN - 1; k++) { const a = Math.abs(U[o + k]) + Math.abs(Vv[o + k]) * .02; if (a > m) m = a; } if (m < 2e-6) { E[s] *= .9; continue; } }
     for (let it = 0; it < ns; it++) {
-      for (let k = 1; k < NN - 1; k++) Vv[o + k] += (c2 * (U[o + k - 1] - 2 * U[o + k] + U[o + k + 1]) - 1.5 * Vv[o + k]) * h;
+      for (let k = 1; k < NN - 1; k++) Vv[o + k] += (c2 * (U[o + k - 1] - 2 * U[o + k] + U[o + k + 1]) - 1.05 * Vv[o + k]) * h;
       let pv = 0;
       for (let k = 1; k < NN - 1; k++) { const v = Vv[o + k], sm = v + .06 * (pv - 2 * v + Vv[o + k + 1]); pv = v; Vv[o + k] = sm; }
       for (let k = 1; k < NN - 1; k++) { let u = U[o + k] + Vv[o + k] * h; if (u > .03) { u = .03; Vv[o + k] = 0; } else if (u < -.03) { u = -.03; Vv[o + k] = 0; } U[o + k] = u; }
@@ -416,7 +416,7 @@ function contacts(t, dt) {
     if (s >= 0) {
       const sd = h.side[f], want = p[0] + sd * P.rt - XS[s];
       if (sd * want <= 0) { if (sd * (XS[s] + U[s * NN + k] - p[0]) > P.rt * 1.6) h.hold[f] = -1; h.glow[f] *= Math.exp(-dt * 7); }
-      else if (Math.abs(want) > P.umax) { h.hold[f] = -1; cool[s] = t + .22; plucks++; h.glow[f] = 1; spark(XS[s] + U[s * NN + k], p[1], COL[s], -sd); answer(s, k, -sd); }
+      else if (Math.abs(want) > P.umax) { h.hold[f] = -1; cool[s] = t + .22; plucks++; h.glow[f] = 1; spark(XS[s] + U[s * NN + k], p[1], COL[s], -sd); answer(s, k, -sd); h.vx -= Math.sign(want) * .034; h.vy -= .012; }
       else { heldK[s] = k; heldU[s] = want; h.glow[f] = Math.max(h.glow[f], Math.abs(want) / P.umax); }
     } else h.glow[f] *= Math.exp(-dt * 7);
   }
@@ -469,8 +469,8 @@ function fit() {
   if (x0 > x1) { x0 = W * .3; x1 = W * .7; y0 = H * .3; y1 = H * .6; }
   TB = { x0, y0, x1, y1 };
   handPx = clamp(Math.min(W * .25, H * .40), 150, 380);
-  const room = hero.getBoundingClientRect().bottom - r.top - y1;           // what is left under the block, down to the film
-  if (room > 0) handPx = Math.min(handPx, Math.max(200, room * 1.75));
+  const room = H - y1, fadePx = Math.min(120, H * .14);                    // what is left under the block; the canvas stops short of the film
+  if (room > 0) handPx = Math.min(handPx, Math.max(170, (room - fadePx * .75) / .66));
   // each hand rises beside the lower, narrower rows of the block: palm clear of the rows at its height,
   // fingertips clear of the rows at theirs. If there is no room, the hands go below the block.
   const span = (ya, yb) => { let h = 0; for (const a of rows) if (a.y1 > ya && a.y0 < yb) h = Math.max(h, Math.max(a.x1 - W / 2, W / 2 - a.x0)); return h; };
@@ -483,7 +483,7 @@ function fit() {
       if (handPx > 190) handPx *= .88; else { narrow = true; break; }
     }
   }
-  if (narrow) { handPx = clamp(Math.min(W * .34, H * .26), 120, 240); yc = y1 + handPx * .62; off = Math.max(W * .25, handPx * .5); }
+  if (narrow) { handPx = Math.min(clamp(Math.min(W * .34, H * .26), 120, 240), Math.max(104, (room - 56) / 1.15)); yc = y1 + handPx * .62; off = Math.max(W * .25, handPx * .5); }
   dist = (H / (handPx / .185)) / 2 / Math.tan(P.fov / 2);
   camera(P.yaw0, P.pitch0);
   HANDS.forEach(h => {
@@ -525,7 +525,7 @@ function animate(t, dt) {
       const p = ((ph - (f === 4 ? .62 : (3 - f) * .105)) % 1 + 1) % 1;
       let tgt = pulse(p) * (f === 4 ? .8 : 1); if (P.freeze >= 0) tgt = P.freeze;
       if (h === near && down) tgt = 1;
-      h.curl[f] += (tgt - h.curl[f]) * Math.min(1, dt * 16);
+      h.curl[f] += (tgt - h.curl[f]) * Math.min(1, dt * (h.hold[f] >= 0 ? 16 - 11.5 * Math.min(h.glow[f], 1) : 16));
     }
     h.pose(t); h.fk();
   }
@@ -550,22 +550,27 @@ function drawHand(h, pg, pass) {
   gl.disable(gl.CULL_FACE); gl.bindVertexArray(ARM.v); gl.drawElements(gl.TRIANGLES, ARM.ni, gl.UNSIGNED_SHORT, 0); if (P.cull !== 0) gl.enable(gl.CULL_FACE);
 }
 function buildStrings() {
-  const A = strArr, dy = (SY1 - SY0) / (NN - 1), wpp = 2 * Math.tan(P.fov / 2) / PH; let o = 0;
+  const A = strArr, dy = (SY1 - SY0) / (NN - 1), wpp = 2 * Math.tan(P.fov / 2) / PH; let o = 0, o2 = NS * NN * 24;
   for (let s = 0; s < NS; s++) {
     const x = XS[s], c = COL[s], e = Math.min(E[s], 1.2), r0 = RAD[s] * (1 + .25 * e), ub = s * NN;
     for (let k = 0; k < NN; k++) {
-      const px = x + U[ub + k], py = SY0 + k * dy, k0 = k > 0 ? k - 1 : k, k1 = k < NN - 1 ? k + 1 : k;
+      const u = U[ub + k], up = Up[ub + k], px = x + u, py = SY0 + k * dy, k0 = k > 0 ? k - 1 : k, k1 = k < NN - 1 ? k + 1 : k;
       let tx = U[ub + k1] - U[ub + k0], ty = (k1 - k0) * dy; const tl = Math.hypot(tx, ty); tx /= tl; ty /= tl;
       const vx = cam[0] - px, vy = cam[1] - py, vz = cam[2], d = Math.hypot(vx, vy, vz);
       let sx = ty * vz, sy = -tx * vz, sz = tx * vy - ty * vx; const sl = Math.hypot(sx, sy, sz) || 1; sx /= sl; sy /= sl; sz /= sl;
       const g = e * .35 + Math.min(Math.abs(Vv[ub + k]) * 1.6 + Math.abs(U[ub + k]) * 60, 1.5);
-      const minr = d * wpp * .62, r = r0 > minr ? r0 : minr, al = r0 > minr ? 1 : r0 / minr;
+      const minr = d * wpp * .62, r = r0 > minr ? r0 : minr, sw = Math.abs(u - up), bl = 2 * r / (2 * r + sw), al = (r0 > minr ? 1 : r0 / minr) * (.35 + .65 * bl), a2 = sw > r * .6 ? Math.min(1, (r0 > minr ? 1 : r0 / minr) * bl * 1.5) : 0;
       for (let q = -1; q <= 1; q += 2) {
         A[o] = px + sx * r * q; A[o + 1] = py + sy * r * q; A[o + 2] = sz * r * q; A[o + 3] = sx; A[o + 4] = sy; A[o + 5] = sz; A[o + 6] = q;
         A[o + 7] = c[0]; A[o + 8] = c[1]; A[o + 9] = c[2]; A[o + 10] = g; A[o + 11] = al; o += 12;
       }
+      for (let q = 0; q < 2; q++) {                 // the blur: a sheet from where the string was to where it is
+        A[o2] = q ? px : x + up; A[o2 + 1] = py; A[o2 + 2] = 0; A[o2 + 3] = 1; A[o2 + 4] = 0; A[o2 + 5] = 0; A[o2 + 6] = 0;
+        A[o2 + 7] = c[0]; A[o2 + 8] = c[1]; A[o2 + 9] = c[2]; A[o2 + 10] = g; A[o2 + 11] = a2; o2 += 12;
+      }
     }
   }
+  Up.set(U);
   gl.bindBuffer(gl.ARRAY_BUFFER, strBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, A);
 }
 function fsq(pg, dst, w, h) { gl.bindFramebuffer(gl.FRAMEBUFFER, dst); gl.viewport(0, 0, w, h); gl.useProgram(pg.p); }
