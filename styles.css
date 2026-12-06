@@ -274,3 +274,29 @@ nav a{font-size:15px}
 @media(hover:none){.tasks .vidcard:hover video{transform:none}}
 @media(prefers-reduced-motion:reduce){.tasks .vidcard,.tasks .vidcard video,.vidmeter::before,.vidmeter::after,.tasks .expand{transition:none}
   .tasks .vidcard.is-front:nth-child(n),.tasks.has-front .vidcard:not(.is-front){transform:none}.tasks .vidcard:hover video{transform:none}}
+
+/* v20 (2026-12-06, user: the mosaic's clips were "大小不一，完全不行"; all ten shown at one size, a clip grows under the pointer,
+   and what is not in the middle of the screen goes soft): two equal clips per row. Three things can soften a card: the
+   scroll position (--f, set by the page script: 0 in the middle of the window, 1 at its edges), another card under the
+   pointer, another card pinned by a tap */
+.tasks{--gap:24px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.tasks .vidcard:nth-child(n){grid-column:auto}
+.tasks .vidcard:nth-child(n) .vidstat b{font-size:34px}
+.tasks .vidcard:nth-child(n) .vidinfo{padding:17px 22px 18px}
+.tasks .vidcard:nth-child(n) .vidinfo strong{font-size:17.6px}
+.tasks .vidcard{--f:0;transition:transform .5s cubic-bezier(.2,.75,.2,1),filter .32s ease-out,opacity .32s ease-out,box-shadow .45s ease,background .45s ease}
+.tasks .vidcard.soft{filter:blur(calc(var(--f)*4.5px)) saturate(calc(1 - var(--f)*.4)) brightness(calc(1 - var(--f)*.14));opacity:calc(1 - var(--f)*.42);transform:scale(calc(1 - var(--f)*.035))}
+.tasks.has-hover .vidcard:nth-child(n):not(.is-hover),.tasks.has-front .vidcard:nth-child(n):not(.is-front){filter:blur(6px) saturate(.55) brightness(.8);opacity:.45;transform:scale(.975)}
+.tasks .vidcard:nth-child(n).is-hover,.tasks .vidcard:nth-child(n).is-front{z-index:3;filter:none;opacity:1;transform:scale(1.05);
+  background:linear-gradient(#0c151b,#0c151b) padding-box,linear-gradient(120deg,rgba(246,168,212,.9),rgba(195,176,232,.6) 45%,rgba(150,232,214,.8)) border-box;
+  box-shadow:0 40px 110px -30px rgba(195,176,232,.6),0 24px 70px rgba(0,0,0,.65)}
+.tasks .vidcard.is-hover video,.tasks .vidcard.is-hover:hover video{transform:none}
+.tasks .vidcard.is-hover .expand{opacity:1;pointer-events:auto}
+.tasks .vidcard.is-front .vidplay{cursor:zoom-in}
+@media(max-width:1100px){.tasks{--gap:18px}.tasks .vidcard:nth-child(n) .vidstat b{font-size:28px}.tasks .vidcard:nth-child(n) .vidinfo{padding:14px 17px 15px}.tasks .vidcard:nth-child(n) .vidinfo strong{font-size:16.4px}}
+@media(max-width:899px){.tasks .vidcard:nth-child(n).is-hover,.tasks .vidcard:nth-child(n).is-front{transform:scale(1.035)}.tasks .vidcard:nth-child(n) .vidstat b{font-size:26px}}
+@media(max-width:600px){.tasks{display:flex;gap:12px}.tasks .vidcard:nth-child(n).soft{filter:none;opacity:1;transform:none}
+  .tasks.has-hover .vidcard:nth-child(n):not(.is-hover),.tasks.has-front .vidcard:nth-child(n):not(.is-front){filter:none;opacity:.38;transform:none}
+  .tasks .vidcard:nth-child(n).is-hover,.tasks .vidcard:nth-child(n).is-front{transform:none}}
+@media(prefers-reduced-motion:reduce){.tasks .vidcard:nth-child(n),.tasks .vidcard:nth-child(n).soft,.tasks .vidcard:nth-child(n).is-hover,.tasks .vidcard:nth-child(n).is-front,.tasks.has-hover .vidcard:nth-child(n):not(.is-hover),.tasks.has-front .vidcard:nth-child(n):not(.is-front){transform:none;transition:none}}
+
