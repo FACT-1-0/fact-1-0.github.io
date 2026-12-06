@@ -1,0 +1,9 @@
+The 3D hand in the page header (assets/sharpa_wave.bin) is derived from the Sharpa Wave hand
+URDF package ("sharpa-urdf-usd-xml", wave_01), Copyright 2025 Sharpa Group, licensed under the
+Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0).
+
+Changes made for this site: the visual meshes of the right hand were decimated to about 58,000
+triangles, their vertices quantised and repacked into one binary file together with the joint tree
+of right_sharpa_wave.urdf; the left hand is drawn as the mirror image of the right.
+
+The model is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND.
