@@ -182,3 +182,34 @@ nav a{font-size:14px}
 @media(min-width:1700px){.logos .lg-umich{height:38px}.logos .lg-stanford{height:43px}.logos .lg-ms{height:32px}.btn{font-size:15.5px;padding:11.5px 23px}.brand{font-size:19px}.brand img{height:31px}nav a{font-size:15px}}
 @media(max-width:800px){nav a{font-size:13px}}
 @media(max-width:540px){.links{gap:7px}.links .btn{padding:9.5px 14px;font-size:13px}}
+
+/* v18 (2026-12-06, user: FACT's type read smaller than STRING's, though the two measured the same): running text, captions
+   and labels a step larger everywhere; the bar and the title block grow with them from 700px up */
+body{font-size:16.4px}
+main .sub,main .lead,main .section-heading>p:last-child,main .section-heading>p.sub:last-child,main .gallerybar .lead,main #citation>.lead,main #dataset>.lead{font-size:16.4px}
+main #abstract .abstract-text{font-size:16.4px;max-width:920px}
+.section-heading h2,#abstract h2,.gallerybar h2,#citation>h2{font-size:clamp(31px,3.65vw,44px)}
+.main-video figcaption,.method-detail figcaption,.result-chart figcaption{font-size:14.4px}
+.metric span{font-size:14.4px}
+.vidinfo strong{font-size:14.4px}
+.expand{font-size:13.8px}
+.method-tabs button{font-size:14.4px}
+.panel h3,.table-heading h3{font-size:22.4px}
+.citation pre{font-size:13.2px}
+.citation .btn{font-size:12.5px}
+.foot{font-size:13.6px}
+@media(min-width:541px){.metric b{font-size:clamp(27px,3.3vw,40px)}}
+@media(min-width:700px){
+.brand{font-size:18.8px}.brand img{height:31px}
+nav a{font-size:15px}
+.hero h1 .nm{font-size:clamp(52px,7.65vw,calc(69px + 1.57vw))}
+.hero h1 .tl{font-size:clamp(20.5px,2.6vw,calc(26px + .67vw))}
+.alist{font-size:clamp(17.2px,1.62vw,calc(16.7px + .3vw));max-width:70rem;gap:5px 24px}
+.aff{font-size:clamp(15.6px,1.3vw,calc(14px + .22vw));max-width:70rem}
+.contrib{font-size:clamp(14px,1.13vw,calc(12.5px + .18vw))}
+.btn{padding:11.3px 22.6px;font-size:15.6px}
+.citation .btn{padding:8px 14px;font-size:12.5px}
+.logos{gap:15px 34px}.logos img{height:32.5px}.logos .lg-umich{height:36.7px}.logos .lg-stanford{height:42px}.logos .lg-ms{height:31.3px}
+}
+@media(min-width:1700px){.logos .lg-umich{height:41px}.logos .lg-stanford{height:46.5px}.logos .lg-ms{height:34.5px}.btn{font-size:16.7px;padding:12.4px 24.8px}.brand{font-size:20.5px}.brand img{height:33.5px}nav a{font-size:16.2px}}
+@media(max-width:540px){.citation pre{font-size:11px}.foot{font-size:11.5px}}
